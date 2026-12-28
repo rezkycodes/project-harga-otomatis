@@ -1,0 +1,40 @@
+name: Harga Otomatis
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harga-otomatis
+  cancel-in-progress: false
+
+jobs:
+  isi-harga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TOKEN_ADA: ${{ secrets.GH_PROJECT_TOKEN != '' }}
+    steps:
+      - name: Peringatan secret belum diisi
+        if: env.TOKEN_ADA != 'true'
+        run: echo "::warning::Secret GH_PROJECT_TOKEN belum diisi, workflow dilewati."
+
+      - uses: actions/checkout@v5
+        if: env.TOKEN_ADA == 'true'
+
+      - uses: oven-sh/setup-bun@v2
+        if: env.TOKEN_ADA == 'true'
+        with:
+          bun-version: latest
+
+      - name: Harga = Point x 350000
+        if: env.TOKEN_ADA == 'true'
+        run: bun src/index.ts
+        env:
+          GH_PROJECT_TOKEN: ${{ secrets.GH_PROJECT_TOKEN }}
+          GH_PROJECT_OWNER: ${{ github.repository_owner }}
+          GH_PROJECT_NUMBER: ${{ vars.GH_PROJECT_NUMBER || '2' }}
