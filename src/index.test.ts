@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { jalankan } from "./index";
 
-type Item = { id: string; point: number | null; harga: number | null };
+type Item = { id: string; point: number | null; harga: number | null; redacted?: boolean };
 
 const FIELDS = [
   { id: "F_STATUS", name: "Status", dataType: "SINGLE_SELECT" },
@@ -21,7 +21,7 @@ function toNode(it: Item) {
   const nodes: unknown[] = [{}];
   if (it.point !== null) nodes.push({ number: it.point, field: { name: "Point" } });
   if (it.harga !== null) nodes.push({ number: it.harga, field: { name: "Harga" } });
-  return { id: it.id, fieldValues: { nodes } };
+  return { id: it.id, type: it.redacted ? "REDACTED" : "ISSUE", fieldValues: { nodes: it.redacted ? [] : nodes } };
 }
 
 beforeEach(() => {
@@ -96,6 +96,24 @@ describe("jalankan", () => {
     expect(await jalankan(config)).toBe(3);
     expect(await jalankan(config)).toBe(0);
     expect(items.map((i) => i.harga)).toEqual([350_000, 1_120_000, 420_000]);
+  });
+
+  test("semua item REDACTED (token tanpa akses repo): gagal dengan pesan jelas, tidak menulis", async () => {
+    items = [
+      { id: "A", point: 1, harga: null, redacted: true },
+      { id: "B", point: 2, harga: null, redacted: true },
+    ];
+    await expect(jalankan(config)).rejects.toThrow("scope `repo`");
+    expect(mutations).toHaveLength(0);
+  });
+
+  test("sebagian item REDACTED: item lain tetap diproses", async () => {
+    items = [
+      { id: "A", point: 1, harga: null, redacted: true },
+      { id: "B", point: 2, harga: null },
+    ];
+    expect(await jalankan(config)).toBe(1);
+    expect(mutations).toEqual([{ itemId: "B", fieldId: "F_HARGA", value: 700_000 }]);
   });
 
   test("project tanpa item: tidak error dan tidak menulis", async () => {

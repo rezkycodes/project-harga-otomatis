@@ -9,6 +9,7 @@ export type Config = { token: string; owner: string; projectNumber: number };
 type FieldMeta = { id: string; name: string; dataType: string };
 type ItemNode = {
   id: string;
+  type: string;
   fieldValues: { nodes: ({ number?: number; field?: { name: string } } | null)[] };
 };
 type ProjectPage = {
@@ -43,6 +44,7 @@ const PROJECT_QUERY = `query($login: String!, $number: Int!, $after: String) {
         pageInfo { hasNextPage endCursor }
         nodes {
           id
+          type
           fieldValues(first: 30) {
             nodes {
               ... on ProjectV2ItemFieldNumberValue {
@@ -73,6 +75,7 @@ export async function jalankan({ token, owner, projectNumber }: Config): Promise
   let after: string | null = null;
   let diperiksa = 0;
   let denganPoint = 0;
+  let tidakTerbaca = 0;
   let diperbarui = 0;
   let hargaFieldId: string | null = null;
 
@@ -96,6 +99,10 @@ export async function jalankan({ token, owner, projectNumber }: Config): Promise
 
     for (const item of project.items.nodes) {
       diperiksa++;
+      if (item.type === "REDACTED") {
+        tidakTerbaca++;
+        continue;
+      }
       const point = angkaField(item, FIELD_POINT);
       if (point !== null) denganPoint++;
       const nilai = hargaBaru({ point, harga: angkaField(item, FIELD_HARGA) });
@@ -112,7 +119,13 @@ export async function jalankan({ token, owner, projectNumber }: Config): Promise
     after = project.items.pageInfo.hasNextPage ? project.items.pageInfo.endCursor : null;
   } while (after);
 
-  console.log(`Diperiksa ${diperiksa} item (${denganPoint} punya Point), ${diperbarui} Harga diperbarui.`);
+  console.log(
+    `Diperiksa ${diperiksa} item (${denganPoint} punya Point, ${tidakTerbaca} tidak terbaca), ${diperbarui} Harga diperbarui.`,
+  );
+  if (diperiksa > 0 && tidakTerbaca === diperiksa) {
+    throw new Error("Semua item tidak terbaca (REDACTED). Token perlu scope `repo` untuk membaca issue di repo privat.");
+  }
+  if (tidakTerbaca > 0) console.log(`::warning::${tidakTerbaca} item tidak terbaca, token mungkin tidak punya akses ke repo-nya.`);
   return diperbarui;
 }
 

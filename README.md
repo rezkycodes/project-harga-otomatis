@@ -11,7 +11,9 @@ telat beberapa menit; untuk menjalankan segera, buka tab Actions lalu **Run work
 ## Pasang (sekali saja)
 
 1. Buat token klasik di GitHub → Settings → Developer settings → Personal access tokens
-   → Tokens (classic), dengan scope **`project`**.
+   → Tokens (classic), dengan scope **`project`**. Kalau item project berasal dari issue
+   di repo privat, centang juga **`repo`**, kalau tidak item-nya tidak terbaca (log akan
+   menampilkan "tidak terbaca" dan workflow gagal).
 2. Di repo ini: Settings → Secrets and variables → Actions → **New repository secret**,
    nama `GH_PROJECT_TOKEN`, isi dengan token tadi.
 3. Project yang diurus adalah project milik pemilik repo dengan nomor **2**
