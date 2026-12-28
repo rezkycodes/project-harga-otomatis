@@ -72,6 +72,7 @@ function angkaField(item: ItemNode, nama: string): number | null {
 export async function jalankan({ token, owner, projectNumber }: Config): Promise<number> {
   let after: string | null = null;
   let diperiksa = 0;
+  let denganPoint = 0;
   let diperbarui = 0;
   let hargaFieldId: string | null = null;
 
@@ -95,7 +96,9 @@ export async function jalankan({ token, owner, projectNumber }: Config): Promise
 
     for (const item of project.items.nodes) {
       diperiksa++;
-      const nilai = hargaBaru({ point: angkaField(item, FIELD_POINT), harga: angkaField(item, FIELD_HARGA) });
+      const point = angkaField(item, FIELD_POINT);
+      if (point !== null) denganPoint++;
+      const nilai = hargaBaru({ point, harga: angkaField(item, FIELD_HARGA) });
       if (nilai === null) continue;
       await graphql(token, UPDATE_MUTATION, {
         projectId: project.id,
@@ -109,7 +112,7 @@ export async function jalankan({ token, owner, projectNumber }: Config): Promise
     after = project.items.pageInfo.hasNextPage ? project.items.pageInfo.endCursor : null;
   } while (after);
 
-  console.log(`Diperiksa ${diperiksa} item, ${diperbarui} Harga diperbarui.`);
+  console.log(`Diperiksa ${diperiksa} item (${denganPoint} punya Point), ${diperbarui} Harga diperbarui.`);
   return diperbarui;
 }
 
